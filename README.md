@@ -75,8 +75,12 @@ O SuperFrete só calcula com o token da conta da dona em variável de ambiente (
 ssh systembill-vps 'docker service update --env-add SUPERFRETE_TOKEN=<token> beauty-v-app'
 ```
 
-Sem o token (ou se o SuperFrete cair), aparece "Correios ou transportadora, frete calculado no
-WhatsApp" e o pedido segue normal. Teste da regra: `pnpm test`.
+Sem o token (ou se o SuperFrete cair), o site usa a tabela de referência `lib/freight-table.ts`
+(preços reais do SuperFrete por estado e peso, coletados em 11/10/2026) e o frete já entra no total.
+Teste da regra: `pnpm test`.
+
+Ao enviar, o pedido é registrado (`/api/pedido`, preço e frete recalculados no servidor) e ganha um
+código tipo `BV-K7Q2M`, que vai na mensagem do WhatsApp e aparece no painel em **Pedidos**.
 
 ## Deploy
 

@@ -129,6 +129,34 @@ export interface ShippingOption {
   needsAddress: boolean;
 }
 
+export interface OrderItem {
+  productId: number;
+  name: string;
+  variant: string;
+  qty: number;
+  /** null = valor a confirmar */
+  unitCents: number | null;
+}
+
+export interface Order {
+  id: number;
+  code: string;
+  createdAt: string;
+  status: "novo" | "pago" | "enviado" | "cancelado";
+  name: string;
+  items: OrderItem[];
+  subtotalCents: number;
+  unpricedItems: number;
+  shippingName: string;
+  shippingCents: number | null;
+  totalCents: number;
+  cep: string;
+  city: string;
+  uf: string;
+  address: string;
+  note: string;
+}
+
 export interface StoreSettings {
   /** só dígitos, com DDI, ex. 5511999598625 */
   whatsapp: string;

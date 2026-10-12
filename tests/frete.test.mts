@@ -14,9 +14,18 @@ globalThis.fetch = (async (url: string, init: any) => {
     { id: 3, name: ".Package", has_error: true, error: "fora da área" },
   ]), { status: 200 });
 }) as any;
-// sem token: Correios vira "a combinar"
+// sem token: usa a tabela de referência (RJ, 2 itens de 200 g = 0,4 kg → faixa de 1 kg)
 delete process.env.SUPERFRETE_TOKEN;
 let o = await mod.shippingOptions(s, { cep: "20040002", street: "", district: "", city: "Rio de Janeiro", uf: "RJ" }, 2, 4000);
+assert.deepEqual(o.map((x: any) => [x.id, x.priceCents]), [["tb-pac", 2192], ["tb-sedex", 3130]]);
+// 1 item (0,2 kg) pra Grande SP: Mini Envios aparece e o SEDEX é o barato da Grande SP
+o = await mod.shippingOptions(s, { cep: "07010000", street: "", district: "", city: "Guarulhos", uf: "SP" }, 1, 2000);
+assert.deepEqual(o.map((x: any) => [x.id, x.priceCents]), [["pickup", 0], ["tb-sedex", 995], ["tb-mini", 1200], ["tb-pac", 1547]]);
+// interior de SP: SEDEX mais caro
+o = await mod.shippingOptions(s, { cep: "13010000", street: "", district: "", city: "Campinas", uf: "SP" }, 1, 2000);
+assert.equal(o.find((x: any) => x.id === "tb-sedex").priceCents, 1902);
+// estado desconhecido cai no "a combinar"
+o = await mod.shippingOptions(s, { cep: "00000000", street: "", district: "", city: "?", uf: "XX" }, 1, 2000);
 assert.deepEqual(o.map((x: any) => x.id), ["quote"]);
 // com token: SP capital = combinar + retirar + PAC/SEDEX ordenados
 process.env.SUPERFRETE_TOKEN = "tok-teste";
@@ -26,8 +35,8 @@ assert.equal(o[2].priceCents, 2140); assert.equal(o[3].priceCents, 3590); assert
 assert.equal(sent.url, "https://api.superfrete.com/api/v0/calculator");
 assert.equal(sent.auth, "Bearer tok-teste");
 assert.equal(sent.body.from.postal_code, "08010000"); assert.equal(sent.body.products[0].quantity, 3); assert.equal(sent.body.products[0].weight, 0.2);
-// SuperFrete fora do ar: não trava, cai no "a combinar"
+// SuperFrete fora do ar: não trava, cai na tabela
 globalThis.fetch = (async () => { throw new Error("down"); }) as any;
 o = await mod.shippingOptions(s, { cep: "30130000", street: "", district: "", city: "BH", uf: "MG" }, 1, 2000);
-assert.deepEqual(o.map((x: any) => x.id), ["quote"]);
+assert.deepEqual(o.map((x: any) => x.id), ["tb-mini", "tb-pac", "tb-sedex"]);
 console.log("frete: todos os testes passaram");

@@ -1,3 +1,4 @@
+import { tableQuote } from "./freight-table";
 import type { ShippingOption, ShippingSettings } from "./types";
 
 // Frete da loja. A dona entrega pessoalmente em São Paulo (combinado ou retirada) e manda pro
@@ -150,6 +151,8 @@ export async function shippingOptions(
   } catch (err) {
     console.error("[frete] superfrete falhou:", err instanceof Error ? err.message : err);
   }
+  // sem SuperFrete conectado (ou fora do ar): tabela de referência, pra cliente já ver o total com frete
+  if (!carriers.length) carriers = tableQuote(address.uf, address.cep, (items * s.itemWeightG) / 1000);
   if (carriers.length) out.push(...carriers);
   else {
     out.push({

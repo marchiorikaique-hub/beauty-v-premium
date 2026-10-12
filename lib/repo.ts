@@ -6,6 +6,8 @@ import type {
   CategoryNode,
   HomeContent,
   Product,
+  Order,
+  OrderItem,
   ProductFlag,
   ProductImage,
   ProductVariant,
@@ -520,4 +522,89 @@ export function categoryChoices(): { id: number; name: string; parentId: number 
     name: c.parentId ? `${byId.get(c.parentId) ?? ""} › ${c.name}` : c.name,
     parentId: c.parentId,
   }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Pedidos                                                             */
+/* ------------------------------------------------------------------ */
+
+// sem letras que confundem (0/O, 1/I/L, 5/S, 8/B)
+const CODE_CHARS = "ACDEFGHJKMNPQRTUVWXY234679";
+
+function newOrderCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return `BV-${Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join("")}`;
+}
+
+export type NewOrder = Omit<Order, "id" | "code" | "createdAt" | "status">;
+
+export function createOrder(o: NewOrder): Order {
+  const stmt = db().prepare(
+    `INSERT INTO orders (code, name, items, subtotal_cents, unpriced_items, shipping_name, shipping_cents, total_cents,
+      cep, city, uf, address, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = newOrderCode();
+    try {
+      const res = stmt.run(
+        code,
+        o.name,
+        JSON.stringify(o.items),
+        o.subtotalCents,
+        o.unpricedItems,
+        o.shippingName,
+        o.shippingCents,
+        o.totalCents,
+        o.cep,
+        o.city,
+        o.uf,
+        o.address,
+        o.note,
+      );
+      return getOrder(Number(res.lastInsertRowid))!;
+    } catch (err) {
+      if (!String(err).includes("UNIQUE")) throw err;
+    }
+  }
+  throw new Error("Não deu pra gerar o código do pedido.");
+}
+
+function mapOrder(r: Row): Order {
+  let items: OrderItem[] = [];
+  try {
+    items = JSON.parse(str(r.items)) as OrderItem[];
+  } catch {
+    /* pedido antigo/corrompido: sem itens */
+  }
+  return {
+    id: Number(r.id),
+    code: str(r.code),
+    createdAt: str(r.created_at),
+    status: str(r.status) as Order["status"],
+    name: str(r.name),
+    items,
+    subtotalCents: Number(r.subtotal_cents),
+    unpricedItems: Number(r.unpriced_items),
+    shippingName: str(r.shipping_name),
+    shippingCents: num(r.shipping_cents),
+    totalCents: Number(r.total_cents),
+    cep: str(r.cep),
+    city: str(r.city),
+    uf: str(r.uf),
+    address: str(r.address),
+    note: str(r.note),
+  };
+}
+
+export function getOrder(id: number): Order | null {
+  const r = db().prepare("SELECT * FROM orders WHERE id = ?").get(id) as Row | undefined;
+  return r ? mapOrder(r) : null;
+}
+
+export function listOrders(limit = 200): Order[] {
+  return (db().prepare("SELECT * FROM orders ORDER BY id DESC LIMIT ?").all(limit) as Row[]).map(mapOrder);
+}
+
+export function setOrderStatus(id: number, status: Order["status"]) {
+  db().prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, id);
 }

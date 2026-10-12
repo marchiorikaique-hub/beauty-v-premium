@@ -26,6 +26,7 @@ import {
   moveCategory,
   moveProduct,
   restoreProduct,
+  setOrderStatus,
   saveHome,
   saveSettings,
   setProductFlag,
@@ -237,6 +238,17 @@ export async function saveHomeAction(input: unknown): Promise<ActionResult> {
   saveHome(parsed.data);
   refresh();
   return { ok: true, message: "Página inicial salva." };
+}
+
+/* ----------------------------- Pedidos ----------------------------- */
+
+const ORDER_STATUS = ["novo", "pago", "enviado", "cancelado"] as const;
+
+export async function setOrderStatusAction(id: number, status: string): Promise<ActionResult> {
+  await requireUser();
+  if (!ORDER_STATUS.includes(status as (typeof ORDER_STATUS)[number])) return { ok: false, error: "Situação inválida." };
+  setOrderStatus(id, status as (typeof ORDER_STATUS)[number]);
+  return { ok: true };
 }
 
 /* ------------------------------ Conta ------------------------------ */

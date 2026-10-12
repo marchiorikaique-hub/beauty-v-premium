@@ -2,15 +2,16 @@
 
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/admin/actions";
-import { Box, ExternalLink, Logout, Photo, Store, Tag, Trash, User } from "../icons";
+import { Bag, Box, ExternalLink, Logout, Photo, Store, Tag, Trash, User } from "../icons";
 
 const items = [
   { href: "/admin", label: "Produtos", icon: Box, match: (p: string) => p === "/admin" || p.startsWith("/admin/produtos") },
+  { href: "/admin/pedidos", label: "Pedidos", icon: Bag, match: (p: string) => p.startsWith("/admin/pedidos") },
   { href: "/admin/categorias", label: "Categorias", icon: Tag, match: (p: string) => p.startsWith("/admin/categorias") },
   { href: "/admin/inicio", label: "Página inicial", short: "Início", icon: Photo, match: (p: string) => p.startsWith("/admin/inicio") },
   { href: "/admin/loja", label: "Loja", icon: Store, match: (p: string) => p.startsWith("/admin/loja") },
   { href: "/admin/lixeira", label: "Lixeira", icon: Trash, match: (p: string) => p.startsWith("/admin/lixeira"), desktopOnly: true },
-  { href: "/admin/conta", label: "Minha conta", short: "Conta", icon: User, match: (p: string) => p.startsWith("/admin/conta") },
+  { href: "/admin/conta", label: "Minha conta", short: "Conta", icon: User, match: (p: string) => p.startsWith("/admin/conta"), desktopOnly: true },
 ];
 
 export function AdminNav({ email }: { email: string }) {
@@ -79,15 +80,20 @@ export function AdminNav({ email }: { email: string }) {
           <img src="/brand/badge.webp" alt="" width={34} height={34} className="h-[34px] w-[34px] rounded-full" />
           <span className="text-[0.95rem] font-semibold text-ink">Painel Beauty V</span>
         </a>
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-vinho hover:bg-panel"
-        >
-          Ver loja
-          <ExternalLink size={16} />
-        </a>
+        <div className="flex items-center gap-1">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-vinho hover:bg-panel"
+          >
+            Ver loja
+            <ExternalLink size={16} />
+          </a>
+          <a href="/admin/conta" className="grid h-10 w-10 place-items-center rounded-xl text-espresso hover:bg-panel" aria-label="Minha conta">
+            <User size={20} />
+          </a>
+        </div>
       </header>
 
       {/* celular: abas de baixo */}

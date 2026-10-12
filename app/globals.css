@@ -421,6 +421,23 @@
   dialog.photo-viewer::backdrop {
     background: #140308;
   }
+  /* confirmação do pedido */
+  dialog.order-success {
+    width: min(26rem, calc(100vw - 2rem));
+    max-width: none;
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+  }
+  dialog.order-success[open] {
+    animation: bv-pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  dialog.order-success::backdrop {
+    background: rgba(44, 5, 17, 0.55);
+    backdrop-filter: blur(4px);
+  }
   dialog.adm-dialog::backdrop {
     background: rgba(44, 35, 32, 0.45);
     backdrop-filter: blur(2px);
@@ -515,6 +532,42 @@
   }
 }
 
+@keyframes bv-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+/* check desenhando: anel e depois o visto */
+.ok-ring {
+  stroke-dasharray: 214;
+  stroke-dashoffset: 214;
+  animation: bv-draw 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+.ok-check {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: bv-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.7s forwards;
+}
+@keyframes bv-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ok-spark {
+  animation: bv-twinkle 1.6s ease-in-out 0.9s infinite alternate;
+  opacity: 0.3;
+}
+.ok-spark-2 {
+  animation-delay: 1.2s;
+}
+@keyframes bv-twinkle {
+  to {
+    opacity: 1;
+    transform: scale(1.25) rotate(20deg);
+  }
+}
+
 @keyframes bv-drawer-in {
   from {
     transform: translateX(100%);
@@ -549,6 +602,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ok-ring,
+  .ok-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
   .hero-slide .hero-media,
   .hero-slide .hero-copy {
     transform: none;
@@ -557,6 +615,8 @@
   }
   .marquee-track,
   .slow-spin,
+  .ok-spark,
+  dialog.order-success[open],
   .satin-sheen,
   .toast-in,
   .cart-badge,

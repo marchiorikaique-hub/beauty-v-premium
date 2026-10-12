@@ -6,6 +6,8 @@ import type { Product, ShippingOption } from "./types";
 
 /** Dados do fechamento: quem recebe, como e onde. */
 export interface CheckoutInfo {
+  /** código do pedido registrado no site, ex.: BV-K7Q2M */
+  code?: string;
   name: string;
   delivery: ShippingOption;
   address?: {
@@ -138,7 +140,9 @@ export function cartMessage(rows: CartRow[], checkout?: CheckoutInfo): string {
         ? `${ship!.name} (grátis)`
         : `${ship!.name}: ${formatBRL(ship!.priceCents)}${ship!.days ? `, ${ship!.days} ${ship!.days === 1 ? "dia útil" : "dias úteis"}` : ""}`;
   return [
-    "Oi! Fechei meu pedido no site da Beauty V Premium ✨",
+    checkout.code
+      ? `Oi! Fechei o pedido *${checkout.code}* no site da Beauty V Premium ✨`
+      : "Oi! Fechei meu pedido no site da Beauty V Premium ✨",
     "",
     ...lines,
     "",

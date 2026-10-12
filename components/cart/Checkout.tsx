@@ -5,7 +5,8 @@ import { useCart } from "./CartProvider";
 import { cartWhatsappLink, type CheckoutInfo } from "@/lib/cart";
 import { formatBRL } from "@/lib/format";
 import type { ShippingOption } from "@/lib/types";
-import { BagHeart, Check, Sparkle, WhatsApp } from "../icons";
+import { BagHeart, Sparkle, WhatsApp } from "../icons";
+import { OrderSuccess } from "./OrderSuccess";
 
 const STORAGE_KEY = "bv-checkout-v1";
 
@@ -51,7 +52,9 @@ export function Checkout() {
   const [loading, setLoading] = useState(false);
   const [cepError, setCepError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [done, setDone] = useState<{ code: string | null; url: string; total: number; items: number; delivery: string; pending: boolean } | null>(null);
 
   // lembra nome, CEP e número da última compra (só neste aparelho)
   useEffect(() => {
@@ -151,9 +154,57 @@ export function Checkout() {
     return true;
   }
 
+  async function send() {
+    if (!validate() || !info || !address) return;
+    setFormError("");
+    setSending(true);
+    // abre a aba já no clique (senão o navegador do celular bloqueia), e manda pro WhatsApp quando tiver o código
+    const tab = window.open("", "_blank");
+    let code: string | null = null;
+    try {
+      const res = await fetch("/api/pedido", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: info.name,
+          cep: address.cep,
+          deliveryId: info.delivery.id,
+          street,
+          number: saved.number,
+          complement: saved.complement,
+          district,
+          note,
+          items: live.map((r) => ({ productId: r.productId, variant: r.variant, qty: r.qty })),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
+      if (res.ok && data.code) code = data.code;
+      else if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        tab?.close();
+        setFormError(data.error ?? "Confere os dados e tenta de novo.");
+        setSending(false);
+        return;
+      }
+    } catch {
+      /* sem internet pro registro: o pedido segue pelo WhatsApp mesmo assim, só sem código */
+    }
+    const url = cartWhatsappLink(cart.whatsapp, rows, { ...info, code: code ?? undefined });
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+    setDone({
+      code,
+      url,
+      total: cents + shipCents,
+      items: live.reduce((n, r) => n + r.qty, 0),
+      delivery: info.delivery.name,
+      pending,
+    });
+    setSending(false);
+  }
+
   if (!ready) return <div className="min-h-[60vh]" />;
 
-  if (live.length === 0 && !sent) {
+  if (live.length === 0 && !done) {
     return (
       <div className="shell flex min-h-[60vh] flex-col items-center justify-center gap-4 py-16 text-center">
         <span className="grid h-16 w-16 place-items-center rounded-full bg-champagne-soft text-vinho">
@@ -164,41 +215,6 @@ export function Checkout() {
         <a href="/#catalogo" className="btn btn-primary btn-caps mt-2">
           Ver catálogo
         </a>
-      </div>
-    );
-  }
-
-  if (sent) {
-    return (
-      <div className="shell flex min-h-[60vh] flex-col items-center justify-center gap-4 py-16 text-center">
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-vinho text-champagne-soft">
-          <Check size={28} />
-        </span>
-        <h1 className="title-caps text-[1.8rem] text-ink">Pedido aberto no WhatsApp</h1>
-        <p className="max-w-sm text-sm text-espresso/75">
-          É só enviar a mensagem que a gente confirma tudo e te passa o pagamento. Já enviou? Pode esvaziar o carrinho.
-        </p>
-        <div className="mt-2 flex w-full max-w-xs flex-col gap-2.5">
-          <button
-            type="button"
-            className="btn btn-primary btn-caps"
-            onClick={() => {
-              cart.clear();
-              window.location.href = "/";
-            }}
-          >
-            Já enviei, esvaziar carrinho
-          </button>
-          {info && (
-            <a href={cartWhatsappLink(cart.whatsapp, rows, info)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-              <WhatsApp size={18} />
-              Abrir de novo
-            </a>
-          )}
-          <button type="button" className="mt-1 text-sm font-medium text-vinho hover:underline" onClick={() => setSent(false)}>
-            Voltar pro pedido
-          </button>
-        </div>
       </div>
     );
   }
@@ -442,17 +458,19 @@ export function Checkout() {
           </dl>
           {pending && <p className="mt-1 text-xs text-espresso/70">O que está "a combinar" a gente confirma no WhatsApp antes de você pagar.</p>}
 
+          {formError && (
+            <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+              {formError}
+            </p>
+          )}
           <button
             type="button"
-            onClick={() => {
-              if (!validate() || !info) return;
-              window.open(cartWhatsappLink(cart.whatsapp, rows, info), "_blank", "noopener,noreferrer");
-              setSent(true);
-            }}
+            disabled={sending}
+            onClick={() => void send()}
             className="btn btn-primary btn-caps mt-5 w-full py-4"
           >
             <WhatsApp size={19} />
-            Enviar pedido no WhatsApp
+            {sending ? "Enviando..." : "Enviar pedido no WhatsApp"}
           </button>
           <p className="mt-3 flex items-start gap-2 text-xs text-espresso/70">
             <Sparkle size={12} className="mt-0.5 shrink-0 text-gold" />
@@ -460,6 +478,21 @@ export function Checkout() {
           </p>
         </aside>
       </div>
+      {done && (
+        <OrderSuccess
+          code={done.code}
+          name={saved.name}
+          items={done.items}
+          deliveryName={done.delivery}
+          totalCents={done.total}
+          pending={done.pending}
+          whatsappUrl={done.url}
+          onDone={() => {
+            cart.clear();
+            window.location.href = "/";
+          }}
+        />
+      )}
     </div>
   );
 }
