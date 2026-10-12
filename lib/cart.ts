@@ -2,7 +2,25 @@
 // nome, preço e foto vêm sempre do catálogo atual (servidor), então nunca fica preço velho.
 import { formatBRL } from "./format";
 import { whatsappLink } from "./site";
-import type { Product } from "./types";
+import type { Product, ShippingOption } from "./types";
+
+/** Dados do fechamento: quem recebe, como e onde. */
+export interface CheckoutInfo {
+  name: string;
+  delivery: ShippingOption;
+  address?: {
+    cep: string;
+    street: string;
+    number: string;
+    complement: string;
+    district: string;
+    city: string;
+    uf: string;
+  };
+  note?: string;
+}
+
+const fmtCep = (c: string) => (c.length === 8 ? `${c.slice(0, 5)}-${c.slice(5)}` : c);
 
 export interface CartLine {
   productId: number;
@@ -89,32 +107,58 @@ export function cartTotals(rows: CartRow[]) {
 }
 
 /** Mensagem pronta pro WhatsApp da loja, com tudo que a cliente escolheu. */
-export function cartMessage(rows: CartRow[]): string {
+export function cartMessage(rows: CartRow[], checkout?: CheckoutInfo): string {
   const live = rows.filter((r) => r.available);
   const { cents, unpriced } = cartTotals(rows);
+  const ship = checkout?.delivery;
+  const shipCents = ship?.priceCents ?? 0;
   const lines = live.map((r) => {
     const opt = r.variant ? ` (${r.product.variantLabel || "Opção"}: ${r.variant})` : "";
     const brand = r.product.brand ? ` · ${r.product.brand}` : "";
     const price = r.lineCents == null ? "valor a confirmar" : formatBRL(r.lineCents);
     return `• ${r.qty}x ${r.product.name}${opt}${brand}\n   ${price}`;
   });
-  const total =
-    unpriced === 0
-      ? `*Total: ${formatBRL(cents)}*`
-      : cents > 0
-        ? `*Total parcial: ${formatBRL(cents)}* (+ ${unpriced === 1 ? "1 item" : `${unpriced} itens`} a confirmar)`
-        : "*Valores a confirmar*";
+  const pending = unpriced > 0 || (ship != null && ship.priceCents == null);
+  const sum = cents + shipCents;
+  const total = !pending
+    ? `*Total: ${formatBRL(sum)}*`
+    : sum > 0
+      ? `*Total parcial: ${formatBRL(sum)}* (+ ${[unpriced > 0 ? (unpriced === 1 ? "1 item" : `${unpriced} itens`) : "", ship?.priceCents == null && ship ? "frete" : ""].filter(Boolean).join(" e ")} a confirmar)`
+      : "*Valores a confirmar*";
+
+  if (!checkout) {
+    return ["Oi! Montei meu pedido no site da Beauty V Premium ✨", "", ...lines, "", total, "", "Como fica o pagamento e a entrega?"].join("\n");
+  }
+
+  const a = checkout.address;
+  const shipLine =
+    ship!.priceCents == null
+      ? `${ship!.name} (valor a combinar)`
+      : ship!.priceCents === 0
+        ? `${ship!.name} (grátis)`
+        : `${ship!.name}: ${formatBRL(ship!.priceCents)}${ship!.days ? `, ${ship!.days} ${ship!.days === 1 ? "dia útil" : "dias úteis"}` : ""}`;
   return [
-    "Oi! Montei meu pedido no site da Beauty V Premium ✨",
+    "Oi! Fechei meu pedido no site da Beauty V Premium ✨",
     "",
     ...lines,
     "",
+    `*Subtotal:* ${unpriced > 0 && cents === 0 ? "a confirmar" : formatBRL(cents)}`,
+    `*Entrega:* ${shipLine}`,
     total,
     "",
-    "Como fica o pagamento e a entrega?",
+    `*Nome:* ${checkout.name}`,
+    ...(a
+      ? [
+          `*Endereço:* ${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ""}`,
+          `${a.district ? `${a.district}, ` : ""}${a.city}/${a.uf} · CEP ${fmtCep(a.cep)}`,
+        ]
+      : []),
+    ...(checkout.note ? ["", `*Observação:* ${checkout.note}`] : []),
+    "",
+    "Como fica o pagamento?",
   ].join("\n");
 }
 
-export function cartWhatsappLink(number: string, rows: CartRow[]) {
-  return whatsappLink(number, cartMessage(rows));
+export function cartWhatsappLink(number: string, rows: CartRow[], checkout?: CheckoutInfo) {
+  return whatsappLink(number, cartMessage(rows, checkout));
 }

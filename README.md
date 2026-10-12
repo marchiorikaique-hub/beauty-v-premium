@@ -61,6 +61,23 @@ DATA_DIR=$PWD/.data/local PORT=3210 INSECURE_COOKIES=1 PUBLIC_BASE_URL=http://lo
 DATA_DIR=$PWD/.data/local node scripts/admin.mjs create --email teste@beautyv.local
 ```
 
+## Entrega e frete
+
+No fechamento do pedido (`/finalizar`) a cliente digita o CEP (endereço pelo ViaCEP) e escolhe:
+"Combinar a entrega" (só CEP da capital de SP), "Retirar com a gente" (estado de SP) ou o frete
+dos Correios/transportadoras calculado pelo SuperFrete (`/api/frete`). O pedido vai pro WhatsApp
+com produtos, entrega, endereço e total. Textos, CEP de origem e pacote padrão ficam no painel em
+**Loja > Entrega e frete**.
+
+O SuperFrete só calcula com o token da conta da dona em variável de ambiente (nunca no código):
+
+```bash
+ssh systembill-vps 'docker service update --env-add SUPERFRETE_TOKEN=<token> beauty-v-app'
+```
+
+Sem o token (ou se o SuperFrete cair), aparece "Correios ou transportadora, frete calculado no
+WhatsApp" e o pedido segue normal. Teste da regra: `pnpm test`.
+
 ## Deploy
 
 ```bash

@@ -9,6 +9,7 @@ import type {
   ProductFlag,
   ProductImage,
   ProductVariant,
+  ShippingSettings,
   StoreSettings,
 } from "./types";
 
@@ -33,6 +34,7 @@ export function getSettings(): StoreSettings {
       heroSlides: seedSettings.home.heroSlides.map((x) => ({ ...x })),
       storyPoints: [...seedSettings.home.storyPoints],
     },
+    shipping: { ...seedSettings.shipping },
   };
   for (const r of rows) {
     const key = str(r.key) as keyof StoreSettings;
@@ -41,6 +43,7 @@ export function getSettings(): StoreSettings {
       const value = JSON.parse(str(r.value));
       // campos novos da home ganham o padrão até a dona salvar
       if (key === "home") out.home = { ...out.home, ...(value as Partial<HomeContent>) };
+      else if (key === "shipping") out.shipping = { ...out.shipping, ...(value as Partial<ShippingSettings>) };
       else (out as unknown as Record<string, unknown>)[key] = value;
     } catch {
       /* valor corrompido: fica o padrão */
@@ -58,6 +61,7 @@ export function saveSettings(s: Omit<StoreSettings, "home">) {
     stmt.run("instagram", JSON.stringify(s.instagram));
     stmt.run("city", JSON.stringify(s.city));
     stmt.run("announcements", JSON.stringify(s.announcements));
+    stmt.run("shipping", JSON.stringify(s.shipping));
   });
 }
 

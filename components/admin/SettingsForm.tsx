@@ -6,13 +6,24 @@ import { saveSettingsAction } from "@/app/admin/actions";
 import type { StoreSettings } from "@/lib/types";
 import { formatPhoneBR } from "@/lib/format";
 import { ArrowDown, ArrowUp, Close, ExternalLink, Plus, Sparkle, WhatsApp } from "../icons";
+import { Switch } from "./Switch";
 import { useToast } from "./Toast";
 
-export function SettingsForm({ settings }: { settings: StoreSettings }) {
+const maskCep = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+};
+
+export function SettingsForm({ settings, superfrete }: { settings: StoreSettings; superfrete: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const initial = useMemo(
-    () => ({ ...settings, whatsapp: formatPhoneBR(settings.whatsapp), announcements: [...settings.announcements] }),
+    () => ({
+      ...settings,
+      whatsapp: formatPhoneBR(settings.whatsapp),
+      announcements: [...settings.announcements],
+      shipping: { ...settings.shipping, originCep: maskCep(settings.shipping.originCep) },
+    }),
     [settings],
   );
   const [form, setForm] = useState(initial);
@@ -215,6 +226,114 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
               Adicionar frase
             </button>
           )}
+        </section>
+
+        <section className="adm-card flex flex-col gap-5 p-5 sm:p-6" aria-labelledby="s-entrega">
+          <div>
+            <h2 id="s-entrega" className="text-lg">
+              Entrega e frete
+            </h2>
+            <p className="adm-help !mt-1">
+              No fechamento do pedido a cliente digita o CEP e escolhe como receber. O pedido chega no seu WhatsApp com o
+              endereço e a entrega escolhida.
+            </p>
+          </div>
+
+          <div className={`rounded-xl px-4 py-3 text-sm ${superfrete ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}`}>
+            {superfrete
+              ? "SuperFrete conectado: PAC, SEDEX e transportadoras aparecem com preço e prazo."
+              : form.shipping.originCep.replace(/\D/g, "").length === 8
+                ? "Falta conectar a sua conta do SuperFrete. Enquanto isso, fora de São Paulo aparece “frete calculado no WhatsApp”."
+                : "Preencha o CEP de onde sai o pacote e conecte o SuperFrete pra calcular o frete dos Correios automaticamente."}
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="s-cep" className="adm-label">
+                CEP de onde sai o pacote
+              </label>
+              <input
+                id="s-cep"
+                inputMode="numeric"
+                className="adm-input tabular-nums"
+                value={form.shipping.originCep}
+                onChange={(e) => setForm({ ...form, shipping: { ...form.shipping, originCep: maskCep(e.target.value) } })}
+                placeholder="00000-000"
+                aria-invalid={!!errors["shipping.originCep"] || undefined}
+              />
+              {errors["shipping.originCep"] ? (
+                <p className="adm-error">{errors["shipping.originCep"]}</p>
+              ) : (
+                <p className="adm-help">Usado só pro cálculo do frete. Não aparece no site.</p>
+              )}
+            </div>
+            <div>
+              <span className="adm-label">Pacote padrão por produto</span>
+              <div className="grid grid-cols-4 gap-2">
+                {(
+                  [
+                    ["itemWeightG", "Peso (g)"],
+                    ["itemHeightCm", "Alt. (cm)"],
+                    ["itemWidthCm", "Larg. (cm)"],
+                    ["itemLengthCm", "Comp. (cm)"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <label key={k} className="block">
+                    <span className="mb-1 block text-xs text-taupe-deep">{label}</span>
+                    <input
+                      inputMode="numeric"
+                      className="adm-input !px-2.5 tabular-nums"
+                      value={String(form.shipping[k])}
+                      onChange={(e) =>
+                        setForm({ ...form, shipping: { ...form.shipping, [k]: Number(e.target.value.replace(/\D/g, "").slice(0, 5)) || 0 } })
+                      }
+                      aria-invalid={!!errors[`shipping.${k}`] || undefined}
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="adm-help">Média de um produto embalado. Os Correios cobram pelo peso e pelo tamanho.</p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-espresso/8 rounded-xl border border-espresso/10 px-4">
+            <div className="py-3">
+              <Switch
+                checked={form.shipping.localEnabled}
+                onChange={(v) => setForm({ ...form, shipping: { ...form.shipping, localEnabled: v } })}
+                label="Combinar entrega na cidade de São Paulo"
+                description="Pra CEP da capital aparece “Combinar a entrega” (Uber, metrô ou você leva), com valor combinado no WhatsApp."
+              />
+              {form.shipping.localEnabled && (
+                <textarea
+                  className="adm-input mt-2 !min-h-[4rem]"
+                  rows={2}
+                  value={form.shipping.localText}
+                  onChange={(e) => setForm({ ...form, shipping: { ...form.shipping, localText: e.target.value } })}
+                  aria-label="Texto da entrega combinada"
+                  maxLength={240}
+                />
+              )}
+            </div>
+            <div className="py-3">
+              <Switch
+                checked={form.shipping.pickupEnabled}
+                onChange={(v) => setForm({ ...form, shipping: { ...form.shipping, pickupEnabled: v } })}
+                label="Retirada"
+                description="Pra CEP do estado de São Paulo aparece “Retirar com a gente”, sem custo."
+              />
+              {form.shipping.pickupEnabled && (
+                <textarea
+                  className="adm-input mt-2 !min-h-[4rem]"
+                  rows={2}
+                  value={form.shipping.pickupText}
+                  onChange={(e) => setForm({ ...form, shipping: { ...form.shipping, pickupText: e.target.value } })}
+                  aria-label="Texto da retirada"
+                  maxLength={240}
+                />
+              )}
+            </div>
+          </div>
         </section>
 
         <div className="sticky bottom-20 z-30 -mx-4 flex items-center justify-between gap-3 border-t border-espresso/10 bg-offwhite/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0 lg:mx-0 lg:rounded-2xl lg:border lg:px-5">

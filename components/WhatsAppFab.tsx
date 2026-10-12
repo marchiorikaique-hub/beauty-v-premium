@@ -7,7 +7,7 @@ import { waGeneral } from "@/lib/site";
 export function WhatsAppFab({ whatsapp }: { whatsapp: string }) {
   const pathname = usePathname();
   // na página do produto já existe o botão de comprar fixo no rodapé
-  if (pathname?.startsWith("/produto/")) return null;
+  if (pathname?.startsWith("/produto/") || pathname?.startsWith("/finalizar")) return null;
   return (
     <a
       href={waGeneral(whatsapp)}

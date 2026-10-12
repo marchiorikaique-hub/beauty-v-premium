@@ -59,6 +59,17 @@ export const seedSettings: StoreSettings = {
     clubText: "Mais vantagens e exclusividades. Entre no grupo VIP e saiba dos lançamentos e promoções antes de todo mundo.",
     clubLink: "",
   },
+  shipping: {
+    originCep: "",
+    localEnabled: true,
+    localText: "Entrega combinada na cidade de São Paulo: Uber, ponto de metrô ou a gente leva. O valor é combinado no WhatsApp.",
+    pickupEnabled: true,
+    pickupText: "Retire com a gente na Zona Leste de São Paulo. O endereço e o horário são combinados no WhatsApp.",
+    itemWeightG: 200,
+    itemHeightCm: 4,
+    itemWidthCm: 11,
+    itemLengthCm: 16,
+  },
 };
 
 export const seedCategories = [

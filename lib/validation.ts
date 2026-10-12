@@ -149,6 +149,20 @@ export const settingsSchema = z.object({
     .array(z.string().trim().min(1, "Escreva algo ou remova a frase.").max(50, "Use no máximo 50 caracteres."))
     .min(1, "Deixe pelo menos uma frase na barra de avisos.")
     .max(8, "No máximo 8 frases."),
+  shipping: z.object({
+    originCep: z
+      .string()
+      .transform((v) => onlyDigits(v))
+      .refine((v) => v === "" || /^\d{8}$/.test(v), "Informe o CEP com 8 números, ex.: 08000-000."),
+    localEnabled: z.boolean(),
+    localText: text(220),
+    pickupEnabled: z.boolean(),
+    pickupText: text(220),
+    itemWeightG: z.number().int().min(10, "Mínimo 10 g.").max(30000, "Máximo 30 kg."),
+    itemHeightCm: z.number().int().min(1, "Mínimo 1 cm.").max(100, "Máximo 100 cm."),
+    itemWidthCm: z.number().int().min(1, "Mínimo 1 cm.").max(100, "Máximo 100 cm."),
+    itemLengthCm: z.number().int().min(1, "Mínimo 1 cm.").max(100, "Máximo 100 cm."),
+  }),
 });
 
 export const passwordSchema = z

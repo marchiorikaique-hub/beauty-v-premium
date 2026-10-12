@@ -190,18 +190,11 @@ export function CartDrawer() {
               )}
               <p className="mt-2 flex items-start gap-2 text-sm text-espresso/75">
                 <Sparkle size={14} className="mt-0.5 shrink-0 text-gold" />
-                Pagamento e entrega você combina com a gente no WhatsApp.
+                No próximo passo você calcula o frete pelo CEP ou escolhe combinar a entrega.
               </p>
               {live.length > 0 ? (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setSent(true)}
-                  className="btn btn-primary mt-4 w-full py-4 text-base"
-                >
-                  <WhatsApp size={20} />
-                  Finalizar pedido no WhatsApp
+                <a href="/finalizar" onClick={() => setOpen(false)} className="btn btn-primary btn-caps mt-4 w-full py-4">
+                  Continuar: entrega e dados
                 </a>
               ) : (
                 <p className="mt-4 rounded-2xl bg-champagne-soft px-4 py-3 text-sm text-espresso">

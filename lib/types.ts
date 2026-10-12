@@ -100,6 +100,35 @@ export interface HomeContent {
   clubLink: string;
 }
 
+/** Entrega: combinada na capital, retirada e frete dos Correios/transportadoras pelo SuperFrete. */
+export interface ShippingSettings {
+  /** CEP de onde sai o pacote (só dígitos); vazio = SuperFrete não calcula */
+  originCep: string;
+  /** cidade de São Paulo (capital): a cliente pode combinar a entrega (Uber, metrô, a dona leva) */
+  localEnabled: boolean;
+  localText: string;
+  pickupEnabled: boolean;
+  pickupText: string;
+  /** pacote padrão por item, pro cálculo do frete */
+  itemWeightG: number;
+  itemHeightCm: number;
+  itemWidthCm: number;
+  itemLengthCm: number;
+}
+
+/** Uma forma de entrega oferecida no fechamento do pedido. */
+export interface ShippingOption {
+  id: string;
+  kind: "local" | "pickup" | "carrier" | "quote";
+  name: string;
+  /** null = valor combinado no WhatsApp */
+  priceCents: number | null;
+  /** dias úteis, quando a transportadora informa */
+  days: number | null;
+  note: string;
+  needsAddress: boolean;
+}
+
 export interface StoreSettings {
   /** só dígitos, com DDI, ex. 5511999598625 */
   whatsapp: string;
@@ -108,6 +137,7 @@ export interface StoreSettings {
   city: string;
   announcements: string[];
   home: HomeContent;
+  shipping: ShippingSettings;
 }
 
 export interface AdminUser {
