@@ -37,7 +37,7 @@ acesso: o que ela salva aparece na hora.
 # listar
 ssh systembill-vps 'docker exec $(docker ps -q -f name=beauty-v-app) node scripts/admin.mjs list'
 # redefinir senha se ela esquecer (pede a senha nova escondida; desconecta tudo)
-ssh -t systembill-vps 'docker exec -it $(docker ps -q -f name=beauty-v-app) node scripts/admin.mjs set-password --email vicck.aguilar@gmail.com'
+ssh -t systembill-vps 'docker exec -it $(docker ps -q -f name=beauty-v-app) node scripts/admin.mjs set-password --email <email-da-dona>'
 # criar outro usuário
 ssh -t systembill-vps 'docker exec -it $(docker ps -q -f name=beauty-v-app) node scripts/admin.mjs create --email alguem@x.com --name "Nome"'
 ```
